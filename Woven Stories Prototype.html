@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woven Stories Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=DM+Sans:wght@400;600&display=swap">
+<style>
+/* VOICE: warm, hands-on, museum-gallery calm
+   IDEA: a backstrap loom; every visitor adds a band to one shared cloth
+   PICTURE: the Loom wall itself, bands of woven motifs stacked edge to edge
+   COLOUR and TYPE: Cordillera red, ochre, indigo on toned paper; Fraunces + DM Sans
+   LAYOUT: one bar of four screens; each screen is the device it stands for */
+:root{color-scheme:light dark;--bg:light-dark(#F6F1E7,#16131B);--paper:light-dark(#FFFCF6,#221E28);--ink:light-dark(#1C1922,#F1EADF);--soft:light-dark(#5A524B,#C4B9AA);--line:light-dark(#E2D7C4,#3A3340);--red:#A8342A;--ochre:#C58A2C;--indigo:#2F3A63;--hi:light-dark(#F2D6CF,#4A2622)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'DM Sans',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button,input,textarea{font:inherit}
+button{min-height:44px;border-radius:10px;border:2px solid transparent;padding:8px 18px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.pick:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.go{background:var(--red);color:#FBF6EE}.go:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.note{font-size:13px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:16px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--paper)}
+.brand h1{font-size:26px}.brand p{margin:0;font-size:13px;color:var(--soft)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;border:2px solid var(--line)}
+.tabs a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.view{display:none}.view.on{display:block}
+</style>
+<header class="top">
+  <div class="brand"><h1>Woven Stories</h1><p>Working prototype for Museo Kordilyera · four screens of one station</p></div>
+  <nav class="tabs" aria-label="Screens">
+    <a href="#make">1 · Making tablet</a><a href="#loom">2 · Loom wall</a><a href="#read">3 · Wall tablet</a><a href="#staff">4 · Staff</a>
+  </nav>
+</header>
+
+<main>
+<style>
+.tablet{max-width:980px;margin:0 auto;background:#1C1922;border-radius:28px;padding:16px;box-shadow:0 18px 40px -20px rgba(0,0,0,.5)}
+.scr{background:var(--paper);border-radius:16px;padding:clamp(18px,3vw,36px);min-height:560px;display:flex;flex-direction:column;gap:18px}
+.steps{display:flex;gap:8px;flex-wrap:wrap}.steps span{font-size:13px;padding:4px 12px;border-radius:999px;background:var(--bg);color:var(--soft)}.steps span.now{background:var(--red);color:#FBF6EE}
+.scr h2{font-size:clamp(26px,4vw,38px)}
+.lead{color:var(--soft);margin:0;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px}
+.pick{background:var(--bg);border:3px solid transparent;border-radius:14px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;color:var(--ink);font-weight:400}
+.pick.sel{border-color:var(--red);background:var(--hi)}
+.pick b{font-size:18px}.pick small{color:var(--soft);font-size:13px;line-height:1.35}
+.pick svg{width:56px;height:56px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:auto}
+.bar .sp{flex:1}
+.pal{display:flex;flex-wrap:wrap;gap:10px}
+.pal button{display:flex;gap:8px;align-items:center;background:var(--bg);color:var(--ink);font-weight:400}.pal button.sel{border-color:var(--red)}
+.sw{width:22px;height:22px;border-radius:6px;display:inline-block}
+.stripbig svg{width:100%;height:auto;display:block;border-radius:10px}
+textarea,input[type=text]{width:100%;font-size:16px;padding:12px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.err{color:var(--red);font-weight:600;margin:0;min-height:1.5em}
+.qr{display:flex;gap:14px;align-items:center;background:var(--bg);border-radius:12px;padding:14px}
+.qr svg{flex:none}
+</style>
+<section class="view" id="v-make" aria-label="Making tablet">
+  <div class="tablet"><div class="scr" id="make"></div></div>
+  <p class="note" style="text-align:center">Motif names and meanings are placeholders. In the real station, partner weavers choose the motifs and write what each one means.</p>
+</section>
+
+<style>
+.wall{background:#121016;border-radius:18px;padding:clamp(14px,2vw,28px);color:#EDE3D1;min-height:560px;display:flex;flex-direction:column;gap:14px}
+.wallhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.wallhead h2{font-size:clamp(26px,4vw,44px);color:#F6F1E7}
+.cloth{display:flex;flex-direction:column;gap:3px;border-radius:8px;overflow:hidden}
+.band{position:relative}
+.band svg{display:block;width:100%;height:auto}
+.band.new{animation:arrive 1.2s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(-14px);filter:brightness(1.8)}to{opacity:1;transform:none;filter:none}}
+.badge{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;background:#F6F1E7;color:#1C1922;padding:3px 10px;border-radius:999px}
+.ticker{font-family:Fraunces,Georgia,serif;font-size:clamp(18px,2.4vw,26px);color:#F6F1E7;min-height:2.6em;margin:0}
+.ticker small{display:block;font-family:'DM Sans',Arial,sans-serif;font-size:14px;color:#BDB3A3}
+</style>
+<section class="view" id="v-loom" aria-label="Projected Loom wall">
+  <div class="wall">
+    <div class="wallhead"><h2>The Loom</h2><span id="count"></span></div>
+    <p class="ticker" id="ticker"></p>
+    <div class="cloth" id="cloth"></div>
+  </div>
+  <p class="note">This is what the projector shows. New strips slide in at the top. Open this tab in a second window beside the Making tablet to watch strips arrive.</p>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:0;overflow:hidden;text-align:left;color:var(--ink);font-weight:400;display:flex;flex-direction:column}
+.card svg{display:block;width:100%;height:auto}
+.card div{padding:12px 14px}.card q{display:block;font-family:Fraunces,Georgia,serif;font-size:17px;line-height:1.35}
+.card .meta{font-size:13px;color:var(--soft);margin-top:6px}
+.panel{background:var(--paper);border:2px solid var(--ink);border-radius:16px;padding:clamp(16px,3vw,28px);margin-bottom:20px;display:flex;flex-direction:column;gap:12px}
+.panel q{font-family:Fraunces,Georgia,serif;font-size:clamp(20px,3vw,28px);line-height:1.3}
+.threads{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.threads li{background:var(--bg);border-left:4px solid var(--ochre);padding:10px 14px;border-radius:8px}
+.threads li.wait{opacity:.6;font-style:italic}
+</style>
+<section class="view" id="v-read" aria-label="Wall tablet">
+  <div id="openPanel"></div>
+  <h2 style="font-size:28px;margin-bottom:6px">Tap a strip to read its story</h2>
+  <p class="lead" style="margin-bottom:16px">This tablet stands by the wall. Visitors read what others wove and add a thread of their own.</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<style>
+.staff{max-width:980px;display:flex;flex-direction:column;gap:16px}
+.toggle{display:flex;gap:12px;align-items:center;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:14px 16px}
+.toggle input{width:24px;height:24px;accent-color:var(--red)}
+.q{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:12px}
+.q svg{width:100%;height:auto;border-radius:6px}
+.q .acts{display:flex;gap:8px;flex-wrap:wrap}
+.ok{background:var(--indigo);color:#F6F1E7}.no{background:transparent;border-color:var(--red);color:var(--red)}
+@media(max-width:600px){.q{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-staff" aria-label="Staff moderation">
+  <div class="staff">
+    <h2 style="font-size:28px">Staff moderation</h2>
+    <label class="toggle"><input type="checkbox" id="auto"> <span><b>Auto-approve</b> (for demos and testing). Turn off to check every story by hand before it reaches the wall.</span></label>
+    <h3 style="font-size:20px">Waiting for a check</h3><div id="queue" class="staff"></div>
+    <h3 style="font-size:20px">On the wall · mark a Weaver’s Pick</h3><div id="live" class="staff"></div>
+    <div class="bar"><button class="ghost" id="reset">Reset demo to sample strips</button></div>
+    <p class="note">Sample strips and stories are made up for testing. Data stays in this browser only.</p>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const MOTIFS=[
+ {id:'star',name:'Star',shape:'Eight-point star'},
+ {id:'human',name:'Human figure',shape:'Standing person'},
+ {id:'mount',name:'Mountains',shape:'Zigzag peaks'},
+ {id:'diamond',name:'Diamond',shape:'Diamond in diamond'},
+ {id:'rain',name:'Rain',shape:'Falling lines'},
+ {id:'flower',name:'Flower',shape:'Four petals'}];
+const PALS=[
+ {name:'Red & ochre',bg:'#A8342A',ln:'#C58A2C',fg:'#F6F1E7'},
+ {name:'Indigo & white',bg:'#2F3A63',ln:'#E9E1D3',fg:'#F6F1E7'},
+ {name:'Black & red',bg:'#1C1922',ln:'#A8342A',fg:'#E7A79E'},
+ {name:'Ochre & black',bg:'#C58A2C',ln:'#1C1922',fg:'#1C1922'}];
+const TEMPLATES=[{m:['star','mount','star'],p:0},{m:['human','diamond','human'],p:1},{m:['rain','flower','rain'],p:3}];
+const BLOCK=['stupid','idiot','hate','putang','gago','tanga','fuck','shit'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function motif(id,c){
+ const sw=`fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`;
+ switch(id){
+  case'star':return`<path d="M0-22L6-6L22 0L6 6L0 22L-6 6L-22 0L-6-6Z" fill="${c}"/>`;
+  case'human':return`<circle cx="0" cy="-15" r="5" fill="${c}"/><path d="M0-9V7M-14-3H14M0 7L-10 21M0 7L10 21" ${sw}/>`;
+  case'mount':return`<path d="M-22 12L-11-10L0 12L11-10L22 12" ${sw}/>`;
+  case'diamond':return`<path d="M0-20L20 0L0 20L-20 0Z" ${sw}/><path d="M0-7L7 0L0 7L-7 0Z" fill="${c}"/>`;
+  case'rain':return`<path d="M-15-18V18M-5-12V20M5-18V18M15-12V20" ${sw} stroke-dasharray="7 5"/>`;
+  case'flower':return`<g fill="${c}"><circle cx="0" cy="-10" r="7"/><circle cx="10" cy="0" r="7"/><circle cx="0" cy="10" r="7"/><circle cx="-10" cy="0" r="7"/></g><circle r="4" fill="none" stroke="${c}" stroke-width="3"/>`;
+ }return'';
+}
+function strip(s,slots=6,label=''){
+ const p=PALS[s.p]||PALS[0],W=slots*100,m=s.m.length?s.m:['diamond'];
+ let g='';for(let i=0;i<slots;i++)g+=`<g transform="translate(${50+i*100} 45)">${motif(m[i%m.length],p.fg)}</g>`;
+ return`<svg viewBox="0 0 ${W} 90" role="img" aria-label="${esc(label||'Woven strip: '+m.map(x=>MOTIFS.find(o=>o.id===x).name).join(', ')+', '+p.name)}"><rect width="${W}" height="90" fill="${p.bg}"/><rect y="6" width="${W}" height="5" fill="${p.ln}"/><rect y="79" width="${W}" height="5" fill="${p.ln}"/>${g}</svg>`;
+}
+const SAMPLE=()=>[
+ {id:1,m:['star','mount','star'],p:0,story:'For my lola, who taught me to cook rice the slow way.',name:'J.',ok:true,pick:true,th:[{t:'Same. My lola too, in Kiangan.',ok:true},{t:'This made me call my grandma.',ok:true}]},
+ {id:2,m:['human','diamond'],p:1,story:'For my younger brother, who leaves for college in Manila next month.',name:'Mika',ok:true,th:[{t:'Good luck to him!',ok:true}]},
+ {id:3,m:['mount','rain','mount'],p:3,story:'For the friends I hiked Mt. Ulap with in the fog.',name:'',ok:true,th:[]},
+ {id:4,m:['flower','diamond','flower'],p:2,story:'For my mom, who still keeps her wedding blanket folded in the cabinet.',name:'R.',ok:true,th:[]},
+ {id:5,m:['diamond'],p:0,story:'For whoever visits next. Hi!',name:'',ok:true,th:[{t:'Hello from Cebu!',ok:true}]},
+ {id:6,m:['human','star','human'],p:1,story:'For my dog Bantay, who guards our house better than any of us.',name:'Paolo',ok:true,th:[]}];
+let S;
+try{S=JSON.parse(localStorage.getItem('ws-state'))}catch(e){}
+if(!S||!Array.isArray(S.strips))S={strips:SAMPLE(),auto:true,next:7};
+let newest=null,open=null;
+const draft=()=>({step:0,m:[],p:0,story:'',name:''});
+let D=draft();
+let bc=null;try{bc=new BroadcastChannel('woven-stories')}catch(e){}
+function save(fresh){try{localStorage.setItem('ws-state',JSON.stringify(S))}catch(e){}try{bc&&bc.postMessage({fresh})}catch(e){}renderAll()}
+function sync(fresh){try{const n=JSON.parse(localStorage.getItem('ws-state'));if(n)S=n}catch(e){}if(fresh)newest=fresh;renderAll()}
+if(bc)bc.onmessage=e=>sync(e.data&&e.data.fresh);
+window.addEventListener('storage',e=>{if(e.key==='ws-state')sync()});
+const $=id=>document.getElementById(id);
+const bad=t=>BLOCK.some(w=>t.toLowerCase().includes(w));
+
+function renderMake(){
+ const el=$('make'),st=['Motifs','Weave','Story','Done'];
+ const steps=D.step?`<div class="steps">${st.map((x,i)=>`<span class="${i+1===D.step?'now':''}">${i+1}. ${x}</span>`).join('')}</div>`:'';
+ if(D.step===0){el.innerHTML=`<div class="stripbig">${strip({m:['star','human','mount','diamond','rain','flower'],p:0},6,'Sample strip with all six motifs')}</div>
+  <h2>Weave a strip. Tell who it’s for.</h2><p class="lead">Pick up to three motifs, choose your colours, and add a short story. Your strip joins the Loom on the wall with everyone else’s. It takes about three minutes.</p>
+  <div class="bar"><button class="go" data-a="start">Start weaving</button><button class="ghost" data-a="tpl">Use a ready-made strip</button></div>`;return}
+ if(D.step===1){el.innerHTML=`${steps}<h2>Pick your motifs</h2><p class="lead">Choose one to three. Tap again to remove.</p>
+  <div class="grid">${MOTIFS.map(o=>{const on=D.m.includes(o.id);return`<button class="pick ${on?'sel':''}" data-m="${o.id}" aria-pressed="${on}"><svg viewBox="-28 -28 56 56" aria-hidden="true">${motif(o.id,'#A8342A')}</svg><b>${o.name}</b><small>${o.shape}. Meaning: placeholder, to be written with partner weavers.</small></button>`}).join('')}</div>
+  <div class="bar"><span>${D.m.length} of 3 chosen</span><span class="sp"></span><button class="ghost" data-a="back">Back</button><button class="go" data-a="next" ${D.m.length?'':'disabled'}>Next</button></div>`;return}
+ if(D.step===2){el.innerHTML=`${steps}<h2>Weave your strip</h2><div class="stripbig">${strip(D)}</div>
+  <p class="lead">Pick a colour set. Your motifs repeat across the strip.</p>
+  <div class="pal">${PALS.map((p,i)=>`<button class="${D.p===i?'sel':''}" data-p="${i}" aria-pressed="${D.p===i}"><span class="sw" style="background:${p.bg}"></span><span class="sw" style="background:${p.ln}"></span>${p.name}</button>`).join('')}</div>
+  <div class="bar"><button class="ghost" data-a="shuffle">Shuffle order</button><span class="sp"></span><button class="ghost" data-a="back">Back</button><button class="go" data-a="next">Next</button></div>`;return}
+ if(D.step===3){el.innerHTML=`${steps}<h2>Who would you weave this for, and why?</h2><div class="stripbig">${strip(D)}</div>
+  <label for="story"><b>Your story</b> <span class="note">(up to 140 characters)</span></label><textarea id="story" maxlength="140" placeholder="For my lola, who…">${esc(D.story)}</textarea>
+  <label for="nm"><b>Name or initials</b> <span class="note">(optional · leave blank to stay anonymous)</span></label><input type="text" id="nm" maxlength="20" value="${esc(D.name)}">
+  <p class="err" id="err" role="alert"></p>
+  <div class="bar"><span id="cc" class="note">${D.story.length}/140</span><span class="sp"></span><button class="ghost" data-a="back">Back</button><button class="go" data-a="send" ${D.story.trim().length>2?'':'disabled'}>Add to the Loom</button></div>`;
+  $('story').oninput=e=>{D.story=e.target.value;$('cc').textContent=D.story.length+'/140';el.querySelector('[data-a=send]').disabled=D.story.trim().length<3};
+  $('nm').oninput=e=>{D.name=e.target.value};return}
+ el.innerHTML=`${steps}<h2>${D.live?'Your strip is on the Loom!':'Sent! A staff member will check it shortly.'}</h2><div class="stripbig">${strip(D)}</div>
+  <p class="lead">${D.live?'Look at the wall: it just slid in at the top. Others can now read it and reply at the wall tablet.':'Once approved, it slides onto the wall. This usually takes a minute or two.'}</p>
+  <div class="qr"><svg width="72" height="72" viewBox="0 0 7 7" aria-label="Placeholder QR code"><path d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM4 4h1v1H4zM6 4h1v3H6zM4 6h2v1H4z" fill="currentColor"/></svg><span><b>Save your strip</b><br><span class="note">Scan to keep an image of it on your phone. (Not live in this prototype.)</span></span></div>
+  <div class="bar"><button class="go" data-a="again">Weave another</button><a class="ghost" href="#read" style="text-decoration:none;padding:10px 18px;border:2px solid var(--line);border-radius:10px;color:var(--ink);font-weight:600">Read others’ stories</a></div>`;
+}
+$('make').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.m){const i=D.m.indexOf(b.dataset.m);if(i>=0)D.m.splice(i,1);else if(D.m.length<3)D.m.push(b.dataset.m);return renderMake()}
+ if(b.dataset.p){D.p=+b.dataset.p;return renderMake()}
+ const a=b.dataset.a;
+ if(a==='start')D.step=1;
+ if(a==='tpl'){const t=TEMPLATES[Math.floor(Math.random()*TEMPLATES.length)];D.m=[...t.m];D.p=t.p;D.step=3}
+ if(a==='next')D.step++;
+ if(a==='back')D.step--;
+ if(a==='shuffle')D.m=D.m.length>1?[...D.m.slice(1),D.m[0]]:D.m;
+ if(a==='again')D=draft();
+ if(a==='send'){
+  if(bad(D.story+' '+D.name)){$('err').textContent='Please rephrase your story so everyone can enjoy the wall.';return}
+  const s={id:S.next++,m:[...D.m],p:D.p,story:D.story.trim(),name:D.name.trim(),ok:S.auto,th:[]};
+  S.strips.push(s);D.live=S.auto;D.step=4;if(S.auto)newest=s.id;save(S.auto?s.id:null);return}
+ renderMake();
+});
+
+function renderLoom(){
+ const live=S.strips.filter(s=>s.ok).slice().reverse();
+ $('count').textContent=`${live.length} strips woven`;
+ const top=live[0];
+ $('ticker').innerHTML=top?`“${esc(top.story)}”<small>${top.name?esc(top.name)+' · ':''}newest strip</small>`:'The Loom is waiting for its first strip.';
+ $('cloth').innerHTML=live.map(s=>`<div class="band ${s.id===newest?'new':''}">${strip(s,12)}${s.pick?'<span class="badge">Weaver’s Pick</span>':''}</div>`).join('');
+}
+function renderRead(){
+ const live=S.strips.filter(s=>s.ok).slice().reverse();
+ $('cards').innerHTML=live.map(s=>{const n=s.th.filter(t=>t.ok).length;return`<button class="card" data-o="${s.id}">${strip(s,4)}<div><q>${esc(s.story)}</q><p class="meta">${s.name?esc(s.name)+' · ':''}${n} thread${n===1?'':'s'}${s.pick?' · Weaver’s Pick':''}</p></div></button>`}).join('');
+ const o=S.strips.find(s=>s.id===open&&s.ok);
+ $('openPanel').innerHTML=o?`<div class="panel"><div class="stripbig">${strip(o)}</div><q>${esc(o.story)}</q><span class="note">${o.name?esc(o.name):'Anonymous'}${o.pick?' · Weaver’s Pick':''}</span>
+  <ul class="threads">${o.th.map(t=>t.ok?`<li>${esc(t.t)}</li>`:`<li class="wait">${esc(t.t)} (waiting for a check)</li>`).join('')||'<li>No threads yet. Be the first to reply.</li>'}</ul>
+  <label for="th"><b>Add a thread</b> <span class="note">(up to 100 characters)</span></label><input type="text" id="th" maxlength="100" placeholder="Write a short reply">
+  <p class="err" id="therr" role="alert"></p><div class="bar"><button class="go" data-a="thread">Add thread</button><button class="ghost" data-a="close">Close</button></div></div>`:'';
+}
+$('v-read').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.o){open=+b.dataset.o;renderRead();$('openPanel').scrollIntoView({behavior:'smooth'});return}
+ if(b.dataset.a==='close'){open=null;return renderRead()}
+ if(b.dataset.a==='thread'){const v=$('th').value.trim();if(!v)return;if(bad(v)){$('therr').textContent='Please rephrase your reply.';return}
+  S.strips.find(s=>s.id===open).th.push({t:v,ok:S.auto});save()}
+});
+function renderStaff(){
+ $('auto').checked=S.auto;
+ const wait=[];S.strips.forEach(s=>{if(!s.ok)wait.push({s,kind:'strip'});s.th.forEach((t,i)=>{if(!t.ok&&s.ok)wait.push({s,kind:'thread',i})})});
+ $('queue').innerHTML=wait.map(w=>`<div class="q">${strip(w.s,3)}<div>${w.kind==='strip'?`<b>New strip</b><br>“${esc(w.s.story)}” ${w.s.name?'· '+esc(w.s.name):''}`:`<b>New thread</b> on “${esc(w.s.story)}”<br>“${esc(w.s.th[w.i].t)}”`}</div><div class="acts"><button class="ok" data-y="${w.s.id}" data-k="${w.kind}" data-i="${w.i??''}">Approve</button><button class="no" data-n="${w.s.id}" data-k="${w.kind}" data-i="${w.i??''}">Remove</button></div></div>`).join('')||'<p class="note">Nothing waiting.</p>';
+ $('live').innerHTML=S.strips.filter(s=>s.ok).slice().reverse().map(s=>`<div class="q">${strip(s,3)}<div>“${esc(s.story)}”</div><div class="acts"><button class="${s.pick?'ok':'ghost'}" data-pk="${s.id}" aria-pressed="${!!s.pick}">${s.pick?'Picked':'Weaver’s Pick'}</button><button class="no" data-n="${s.id}" data-k="strip" data-i="">Remove</button></div></div>`).join('');
+}
+$('v-staff').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='reset'){S={strips:SAMPLE(),auto:true,next:7};newest=null;open=null;return save()}
+ const find=id=>S.strips.find(s=>s.id===+id);
+ if(b.dataset.pk){const s=find(b.dataset.pk);s.pick=!s.pick;return save()}
+ if(b.dataset.y){const s=find(b.dataset.y);if(b.dataset.k==='strip'){s.ok=true;newest=s.id;return save(s.id)}s.th[+b.dataset.i].ok=true;return save()}
+ if(b.dataset.n){const s=find(b.dataset.n);if(b.dataset.k==='strip')S.strips=S.strips.filter(x=>x!==s);else s.th.splice(+b.dataset.i,1);return save()}
+});
+$('auto').addEventListener('change',e=>{S.auto=e.target.checked;save()});
+
+function renderAll(){renderMake();renderLoom();renderRead();renderStaff()}
+const VIEWS=['make','loom','read','staff'];
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'make';
+ VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
+ document.querySelectorAll('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+}
+window.addEventListener('hashchange',route);
+renderAll();route();
+}
+</script>
+</body>
+</html>
